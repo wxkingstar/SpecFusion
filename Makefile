@@ -1,53 +1,31 @@
-# SpecFusion — K8s 部署 Makefile
+# SpecFusion — 文档同步 + Cloudflare Workers 部署
 #
 # 常用命令:
-#   make deploy      — 构建镜像 + 推送 + 滚动重启
-#   make upload-db   — 上传本地数据库到 K8s PVC
-#   make release     — deploy + upload-db 一步到位
 #   make sync        — 运行所有 scraper（需先 npm run dev）
+#   make import      — 把本地库的变化部分导入线上 D1
+#   make deploy      — 部署 Worker + 健康检查
 #   make logs        — 查看实时日志
-#   make status      — Pod 状态 + 健康检查
 
 # ─── 配置 ───────────────────────────────────────────
-IMAGE       := docker.inagora.org/ai-infra/specfusion
-TAG         := latest
-K8S_CTX     := ol3
-K8S_NS      := ai-infra
-DEPLOY_NAME := specfusion
-PVC_NAME    := specfusion-data-pvc
-HEALTH_URL  := https://specfusion.inagora.org/api/health
+HEALTH_URL  := https://api.specfusion.kingstar.xin/api/health
+DB_FILE     ?= $(CURDIR)/data/specfusion.db
 
-DB_FILE     := data/specfusion.db
-UPLOAD_POD  := specfusion-upload
+# ─── 线上发布（Cloudflare Workers，说明见 worker/README.md）──
+.PHONY: deploy import logs health
 
-KC          := kubectl --context $(K8S_CTX) -n $(K8S_NS)
+deploy: ## 部署 Worker 并做健康检查
+	cd worker && npm run deploy
+	@$(MAKE) health
 
-# ─── 代码发布 ──────────────────────────────────────
-.PHONY: deploy build push restart verify
+import: ## 把 data/specfusion.db 的变化部分导入线上 D1
+	@test -f $(DB_FILE) || { echo "✗ $(DB_FILE) 不存在，先运行 make sync"; exit 1; }
+	cd worker && DB_FILE=$(DB_FILE) npm run import -- --remote
 
-deploy: build push restart verify ## 构建镜像 + 推送 + 重启 + 验证
+logs: ## 查看实时日志
+	cd worker && npx wrangler tail
 
-build: ## 构建 Docker 镜像 (linux/amd64)
-	docker build --platform linux/amd64 -t $(IMAGE):$(TAG) .
-
-push: ## 推送镜像到内部仓库
-	docker push $(IMAGE):$(TAG)
-
-restart: ## 滚动重启 Deployment 并等待就绪
-	$(KC) rollout restart deployment/$(DEPLOY_NAME)
-	$(KC) rollout status deployment/$(DEPLOY_NAME) --timeout=120s
-
-verify: ## 健康检查（最多重试 30s）
-	@for i in 1 2 3 4 5 6; do \
-		sleep 5; \
-		if curl -sf $(HEALTH_URL) > /dev/null 2>&1; then \
-			echo "✓ 服务正常"; \
-			curl -s $(HEALTH_URL); \
-			exit 0; \
-		fi; \
-		echo "  等待服务就绪... ($$i/6)"; \
-	done; \
-	echo "✗ 健康检查失败"; exit 1
+health: ## 健康检查
+	@curl -sf $(HEALTH_URL) && echo || { echo "✗ 服务不可达"; exit 1; }
 
 # ─── 文档同步（需先 npm run dev 启动本地服务）──────
 .PHONY: sync sync-feishu sync-wecom sync-dingtalk sync-xiaohongshu sync-taobao sync-douyin sync-wechat-miniprogram sync-wechat-shop sync-pinduoduo sync-youzan sync-wechat-pay sync-alipay sync-jd sync-shein sync-dewu sync-volcengine-ecs sync-volcengine sync-bailian sync-weaver sync-beisen
@@ -113,54 +91,6 @@ sync-weaver: ## 同步泛微 e-teams 开放平台文档
 
 sync-beisen: ## 同步北森 iTalent 开放平台文档
 	npm run sync -- --source beisen
-
-# ─── 数据库上传到 K8s ────────────────────────────────
-.PHONY: upload-db
-
-upload-db: ## 上传 data/specfusion.db 到 K8s PVC
-	@test -f $(DB_FILE) || { echo "✗ $(DB_FILE) 不存在，先运行 make sync"; exit 1; }
-	@echo "==> WAL checkpoint..."
-	@sqlite3 $(DB_FILE) "PRAGMA wal_checkpoint(TRUNCATE);" > /dev/null
-	@echo "==> 数据库大小: $$(ls -lh $(DB_FILE) | awk '{print $$5}')"
-	@echo "==> Scale down $(DEPLOY_NAME)..."
-	$(KC) scale deployment/$(DEPLOY_NAME) --replicas=0
-	@$(KC) wait pod -l app=$(DEPLOY_NAME) --for=delete --timeout=60s 2>/dev/null || true
-	@echo "==> 创建临时 Pod 挂载 PVC..."
-	$(KC) run $(UPLOAD_POD) --image=$(IMAGE):$(TAG) --restart=Never \
-		--overrides='{"spec":{"containers":[{"name":"upload","image":"$(IMAGE):$(TAG)","command":["sleep","3600"],"volumeMounts":[{"name":"data","mountPath":"/app/data"}]}],"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"$(PVC_NAME)"}}]}}'
-	$(KC) wait pod/$(UPLOAD_POD) --for=condition=Ready --timeout=60s
-	@echo "==> 清理旧 WAL 文件..."
-	$(KC) exec $(UPLOAD_POD) -- rm -f /app/data/specfusion.db-wal /app/data/specfusion.db-shm
-	@echo "==> 上传数据库..."
-	$(KC) cp $(DB_FILE) $(K8S_NS)/$(UPLOAD_POD):/app/data/specfusion.db
-	@echo "==> 清理临时 Pod..."
-	$(KC) delete pod $(UPLOAD_POD) --wait=true
-	@echo "==> Scale up $(DEPLOY_NAME)..."
-	$(KC) scale deployment/$(DEPLOY_NAME) --replicas=1
-	$(KC) rollout status deployment/$(DEPLOY_NAME) --timeout=120s
-	@echo "✓ 数据库上传完成"
-
-# ─── 完整发布 ─────────────────────────────────────
-.PHONY: release
-
-release: deploy upload-db verify ## 代码 + 数据库一起发布
-
-# ─── 运维 ─────────────────────────────────────────
-.PHONY: logs shell status health
-
-logs: ## 查看实时日志
-	$(KC) logs -f deployment/$(DEPLOY_NAME)
-
-shell: ## 进入 Pod 调试
-	$(KC) exec -it deployment/$(DEPLOY_NAME) -- sh
-
-status: ## Pod 状态 + 健康检查
-	@$(KC) get pods -l app=$(DEPLOY_NAME) -o wide
-	@echo "---"
-	@curl -sf $(HEALTH_URL) || echo "服务不可达"
-
-health: ## 健康检查
-	@curl -sf $(HEALTH_URL) && echo || echo "服务不可达"
 
 # ─── 帮助 ─────────────────────────────────────────
 .PHONY: help

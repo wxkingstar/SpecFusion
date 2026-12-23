@@ -8,7 +8,7 @@
  */
 
 /** 默认云端服务地址（HTTPS）。 */
-export const DEFAULT_BASE_URL = "https://specfusion.inagora.org/api";
+export const DEFAULT_BASE_URL = "https://api.specfusion.kingstar.xin/api";
 
 /** 环境变量，允许自部署用户不改配置直接覆盖 base URL。 */
 export const BASE_URL_ENV = "SPECFUSION_BASE_URL";

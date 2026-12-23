@@ -6,12 +6,13 @@
 
 ```
 SpecFusion/
-├── api/            # API 服务（Fastify + SQLite）
+├── api/            # API 服务（Fastify + SQLite），本地同步和自部署用
+├── worker/         # 线上 API（Cloudflare Workers + D1），复用 api/ 的搜索逻辑
 ├── scrapers/       # 文档抓取/同步脚本（仅本地使用，不部署到服务器）
 ├── scripts/        # 部署脚本
 ├── specfusion/     # Skill 文件（SKILL.md）
 ├── data/           # SQLite 数据库（specfusion.db）
-├── Makefile        # K8s 部署 + 全量同步命令（make help 查看）
+├── Makefile        # 全量同步 + Workers 部署命令（make help 查看）
 ```
 
 ## 开发命令
@@ -32,7 +33,8 @@ npm run build
 
 ## 部署
 
-支持 Docker 和 Kubernetes 部署，详见 README.md 中的自部署指南。
+线上服务运行在 Cloudflare Workers + D1，域名 `api.specfusion.kingstar.xin`。`make import` 增量导入文档，
+`make deploy` 部署代码，详见 worker/README.md。自部署用 Docker，见 README.md。
 
 ## 官网
 
@@ -49,13 +51,14 @@ npm run build
 
 - 所有公开 API 返回 `text/markdown` 格式（非 JSON），health 端点除外返回 JSON
 - 中文搜索使用 jieba 预分词 + FTS5 unicode61
-- 数据库仅使用 SQLite，不引入其他存储
+- 数据库仅使用 SQLite（线上为 D1），不引入其他存储
+- `documents_fts` 不能用 FTS5 的 `rebuild` 修复：它读的是未分词的 title/content 列，会让中文搜索失效
 - tsup 将 API 打包为单文件 `dist/index.js`，代码中用 `resolve(__dirname, '../../db/schema.sql')` 定位 schema，Docker 和旧 VPS 部署均通过 symlink 解决路径
 - 详细设计见 SPECFUSION_PLAN.md
 
 ## 数据库路径
 
-项目统一使用 `data/specfusion.db`（项目根目录）。dev 服务和 K8s 部署共用同一个文件，scraper 同步后可直接上传，无需合并。
+项目统一使用 `data/specfusion.db`（项目根目录）。scraper 经 dev 服务写入它，再用 `make import` 把变化部分导入线上 D1。
 
 ## 浏览器抓取：ego lite
 

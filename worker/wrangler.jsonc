@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "specfusion",
+  // 个人账号，写死以免部署到其他账号
+  "account_id": "8e4dfce41434682f0b26d5fb191bf58c",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "rules": [{ "type": "Text", "globs": ["**/userdict.txt"], "fallthrough": true }],
+  "observability": { "enabled": true },
+  // D1 免费版单库上限 500 MB，所以索引和正文分库存放，正文按 n % 2 分片
+  "d1_databases": [
+    { "binding": "INDEX_DB", "database_name": "specfusion-index", "database_id": "8b9c4cf4-3adf-4090-b7ec-273df1df757c" },
+    { "binding": "CONTENT_0", "database_name": "specfusion-content-0", "database_id": "51d88dbc-a7c4-4c00-9adf-12513b499b73" },
+    { "binding": "CONTENT_1", "database_name": "specfusion-content-1", "database_id": "64987e7a-2026-439b-ab38-a6d95ff61b9b" }
+  ],
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "3456", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

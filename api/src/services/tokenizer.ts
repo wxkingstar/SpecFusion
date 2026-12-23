@@ -2,21 +2,9 @@ import nodejieba from 'nodejieba';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { segmentText } from './segment.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-// 停用词集合
-const STOP_WORDS = new Set([
-  '的', '了', '是', '在', '有', '和', '与', '或', '等', '把',
-  '被', '对', '不', '也', '都', '而', '及', '到', '从', '以',
-]);
-
-// 需要保护的 pattern（按优先级排列）：
-// 1. URL（http(s)://...）
-// 2. API 路径（/cgi-bin/message/send）
-// 3. 英文标识符含 scope（contact:user.base:readonly, access_token, webhook）
-// 4. 纯数字序列（错误码如 40001）
-const PROTECTED_RE = /https?:\/\/[^\s]+|\/[a-zA-Z0-9_\-/.]+(?:\/[a-zA-Z0-9_\-/.]+)+|[a-zA-Z][a-zA-Z0-9_]*(?::[a-zA-Z0-9_.]+)*|\d+/g;
 
 let initialized = false;
 
@@ -82,50 +70,5 @@ export function initTokenizer(userDictPath?: string): void {
  */
 export function tokenize(text: string): string {
   if (!initialized) initTokenizer();
-  return segmentText(text);
-}
-
-function isPunctuation(s: string): boolean {
-  return /^[\s，。、；：？！\u201C\u201D\u2018\u2019（）【】《》—…·,.;:?!'"()\[\]{}<>~`@#$%^&*+=|\\\-_\r\n\t]+$/.test(s);
-}
-
-function segmentText(text: string): string {
-  if (!text || !text.trim()) return '';
-
-  const tokens: string[] = [];
-  let lastIndex = 0;
-
-  PROTECTED_RE.lastIndex = 0;
-
-  let match: RegExpExecArray | null;
-  while ((match = PROTECTED_RE.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      const chinesePart = text.slice(lastIndex, match.index);
-      processChineseSegment(chinesePart, tokens);
-    }
-
-    tokens.push(match[0]);
-    lastIndex = match.index + match[0].length;
-  }
-
-  if (lastIndex < text.length) {
-    const chinesePart = text.slice(lastIndex);
-    processChineseSegment(chinesePart, tokens);
-  }
-
-  return tokens.join(' ');
-}
-
-function processChineseSegment(text: string, tokens: string[]): void {
-  if (!text.trim()) return;
-
-  const segments = nodejieba.cut(text);
-
-  for (const seg of segments) {
-    const trimmed = seg.trim();
-    if (!trimmed) continue;
-    if (STOP_WORDS.has(trimmed)) continue;
-    if (isPunctuation(trimmed)) continue;
-    tokens.push(trimmed);
-  }
+  return segmentText(text, (t) => nodejieba.cut(t));
 }

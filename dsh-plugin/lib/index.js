@@ -26,7 +26,7 @@ export const inject = ["skills", "tools"];
 export const Config = z.object({
   baseUrl: z
     .string()
-    .description("SpecFusion API base URL，如 https://specfusion.inagora.org/api")
+    .description("SpecFusion API base URL，如 https://api.specfusion.kingstar.xin/api")
     .default(DEFAULT_BASE_URL),
 });
 
