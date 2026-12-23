@@ -33,7 +33,7 @@ npm run build
 
 ## 部署
 
-线上服务运行在 Cloudflare Workers + D1，域名 `api.specfusion.kingstar.xin`。`make import` 增量导入文档，
+线上服务运行在 Cloudflare Workers + D1，域名 `api.specfusion.kingstar.xin` 经 Vercel 转发（`worker/proxy/`）。`make import` 增量导入文档，
 `make deploy` 部署代码，详见 worker/README.md。自部署用 Docker，见 README.md。
 
 ## 官网

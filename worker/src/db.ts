@@ -5,6 +5,8 @@ export interface Env {
   CONTENT_0: D1Database;
   CONTENT_1: D1Database;
   RATE_LIMITER: RateLimit;
+  /** 与 Vercel 转发项目共用的密钥，用 wrangler secret 设置 */
+  PROXY_SECRET?: string;
 }
 
 /** docs 表的一行；content 按需从分片库补上 */

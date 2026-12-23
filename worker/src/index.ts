@@ -9,6 +9,13 @@ import {
   sourcesRoute,
 } from './routes.js';
 
+// 正式域名经 Vercel 转发，连接 IP 是 Vercel 的出口；只有带对密钥的请求才采信它传来的用户 IP
+function clientIp(request: Request, env: Env): string {
+  const connecting = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  if (!env.PROXY_SECRET || request.headers.get('x-proxy-secret') !== env.PROXY_SECRET) return connecting;
+  return request.headers.get('x-vercel-forwarded-for') ?? connecting;
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, {
@@ -20,8 +27,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return Response.json({ error: 'Method Not Allowed' }, { status: 405 });
   }
 
-  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-  const { success } = await env.RATE_LIMITER.limit({ key: ip });
+  const { success } = await env.RATE_LIMITER.limit({ key: clientIp(request, env) });
   if (!success) {
     return Response.json(
       { error: 'Too Many Requests' },
