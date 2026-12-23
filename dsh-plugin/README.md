@@ -30,7 +30,7 @@ dsh plugin --profile web add file:/absolute/path/to/SpecFusion/dsh-plugin
 
 ## 配置
 
-默认使用公共云端服务 `https://specfusion.inagora.org/api`，通常无需配置。
+默认使用公共云端服务 `https://api.specfusion.kingstar.xin/api`，通常无需配置。
 
 如需指向自部署实例，二选一：
 

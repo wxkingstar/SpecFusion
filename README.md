@@ -219,13 +219,17 @@ docker run -d \
 
 ```bash
 # macOS
-sed -i '' 's|https://specfusion.inagora.org/api|http://your-host:3456/api|g' \
+sed -i '' 's|https://api.specfusion.kingstar.xin/api|http://your-host:3456/api|g' \
   ~/.claude/skills/specfusion/SKILL.md
 
 # Linux
-sed -i 's|https://specfusion.inagora.org/api|http://your-host:3456/api|g' \
+sed -i 's|https://api.specfusion.kingstar.xin/api|http://your-host:3456/api|g' \
   ~/.claude/skills/specfusion/SKILL.md
 ```
+
+### 部署到 Cloudflare Workers
+
+公共云端服务运行在 Cloudflare Workers + D1 上，部署和数据导入见 [worker/README.md](worker/README.md)。
 
 ### 环境变量
 
@@ -298,8 +302,8 @@ Base URL: `http://localhost:3456/api`（自部署）
 
 ## 技术栈
 
-- **API**: Node.js + Fastify + better-sqlite3 + FTS5
-- **中文分词**: nodejieba
+- **API**: Node.js + Fastify + better-sqlite3 + FTS5（自部署）；Cloudflare Workers + D1（公共云端服务）
+- **中文分词**: nodejieba（自部署）、jieba-wasm（Workers）
 - **Scraper**: cheerio + [ego lite](https://lite.ego.app/)（浏览器抓取）
 - **构建**: tsup + tsx
 
