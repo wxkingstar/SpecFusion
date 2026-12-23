@@ -1,7 +1,7 @@
 {
   "name": "@wxkingstar/specfusion-dsh",
   "description": "SpecFusion skill + native API-docs search tools for DeepSeek Harness: 69,000+ API docs across 20 Chinese open platforms",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
