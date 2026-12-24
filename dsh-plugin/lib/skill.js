@@ -12,7 +12,7 @@ export const SPECFUSION_SKILL = {
   name: "specfusion",
   description: [
     "搜索 20 个中国开放平台的 API 开发文档（企业微信、飞书、钉钉、淘宝、小红书、抖音电商、微信小程序、微信小店、拼多多、有赞、微信支付、支付宝、京东、SHEIN、得物、火山引擎、阿里云百炼、泛微 e-teams、北森 iTalent）。",
-    "65,000+ 篇文档，支持中文全文检索（接口名 / API 路径 / 错误码 / 功能概念）。",
+    "71,500+ 篇文档，支持中文全文检索（接口名 / API 路径 / 错误码 / 功能概念）。",
     "用原生工具 specfusion_search 搜索、specfusion_doc 取全文/摘要、specfusion_sources 看来源、specfusion_categories 逛分类、specfusion_recent 看更新。",
     "触发词：wecom feishu lark dingtalk taobao xiaohongshu xhs douyin jinritemai wechat miniprogram wechat-shop wechat-pay pinduoduo youzanyun alipay jd shein dewu poizon volcengine ecs bailian dashscope qwen doubao weaver eteams e-teams ecology beisen italent openapi webhook access_token 抖店 小程序 小店 pdd 京东开放平台 得物开放平台 接口文档 开放平台 火山方舟 百炼 千问 通义 大模型 泛微 北森",
   ].join("\n"),
